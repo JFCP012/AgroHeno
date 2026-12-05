@@ -274,6 +274,63 @@
   color: #cbd5e0;
 }
 
+/* Badges de Feedback / Puntuación Pública en Gestión de FAQ */
+.admin-faq-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  border: 1px solid transparent;
+}
+
+.admin-faq-rating .admin-stars {
+  letter-spacing: 0.04em;
+  font-size: 0.85rem;
+}
+
+.admin-faq-rating .admin-votes-detail {
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.admin-faq-rating.rating-high {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.admin-faq-rating.rating-high .admin-stars {
+  color: #d97706;
+}
+
+.admin-faq-rating.rating-mid {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.admin-faq-rating.rating-mid .admin-stars {
+  color: #d97706;
+}
+
+.admin-faq-rating.rating-low {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.admin-faq-rating.rating-low .admin-stars {
+  color: #dc2626;
+}
+
+.admin-faq-no-rating {
+  font-size: 0.82rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
 .info-answer {
   margin: 0.25rem 0 0 0;
   font-size: 0.92rem;

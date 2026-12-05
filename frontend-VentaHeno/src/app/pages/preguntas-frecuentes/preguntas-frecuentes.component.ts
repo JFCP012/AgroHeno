@@ -37,6 +37,13 @@ export class PreguntasFrecuentesComponent implements OnInit, OnDestroy {
   busquedaTexto: string = '';
   preguntaExpandidaId: number | null = null;
 
+  // Estado de puntuación del público (1 a 5 estrellas)
+  readonly estrellas: number[] = [1, 2, 3, 4, 5];
+  private readonly STORAGE_VOTOS_KEY = 'agroheno_faq_votos';
+  misVotos: { [idPregunta: number]: number } = {};
+  hoverEstrellaPorPregunta: { [idPregunta: number]: number } = {};
+  votandoId: number | null = null;
+
   // Contexto de origen (si viene desde una factura o producto)
   idFactura: number | null = null;
   tipoHeno: string = '';
@@ -51,6 +58,8 @@ export class PreguntasFrecuentesComponent implements OnInit, OnDestroy {
   ];
 
   ngOnInit(): void {
+    this.cargarMisVotosLocales();
+
     // 1. Capturar parámetros de URL (si el cliente viene desde una factura en perfil-cliente)
     this.querySub = this.route.queryParams.subscribe(params => {
       const paramFactura = params['idFactura'];
@@ -135,6 +144,76 @@ export class PreguntasFrecuentesComponent implements OnInit, OnDestroy {
   getNombreCategoria(cat?: string): string {
     const encontrada = this.categoriasDisponibles.find(c => c.id === cat);
     return encontrada ? encontrada.nombre : (cat || 'General');
+  }
+
+  private cargarMisVotosLocales(): void {
+    try {
+      const raw = localStorage.getItem(this.STORAGE_VOTOS_KEY);
+      if (raw) {
+        this.misVotos = JSON.parse(raw) || {};
+      }
+    } catch {
+      this.misVotos = {};
+    }
+  }
+
+  obtenerMiVoto(idPregunta?: number): number {
+    if (!idPregunta) return 0;
+    return this.misVotos[idPregunta] || 0;
+  }
+
+  setHoverEstrella(idPregunta: number | undefined, estrella: number): void {
+    if (!idPregunta) return;
+    this.hoverEstrellaPorPregunta[idPregunta] = estrella;
+  }
+
+  limpiarHoverEstrella(idPregunta: number | undefined): void {
+    if (!idPregunta) return;
+    delete this.hoverEstrellaPorPregunta[idPregunta];
+  }
+
+  esEstrellaActiva(p: PreguntasFrecuentes, estrella: number): boolean {
+    if (!p.idPregunta) return false;
+    const hover = this.hoverEstrellaPorPregunta[p.idPregunta];
+    if (hover) {
+      return estrella <= hover;
+    }
+    const miVoto = this.misVotos[p.idPregunta];
+    if (miVoto) {
+      return estrella <= miVoto;
+    }
+    return estrella <= Math.round(p.promedioPuntuacion || 0);
+  }
+
+  calificarPregunta(p: PreguntasFrecuentes, puntuacion: number): void {
+    if (!p.idPregunta || this.votandoId === p.idPregunta) return;
+
+    const votoPrevio = this.misVotos[p.idPregunta] || null;
+    if (votoPrevio === puntuacion) return;
+
+    this.votandoId = p.idPregunta;
+    this.faqService.calificar(p.idPregunta, puntuacion, votoPrevio).subscribe({
+      next: (actualizada) => {
+        p.totalVotos = actualizada.totalVotos;
+        p.sumaPuntuacion = actualizada.sumaPuntuacion;
+        p.votosUtiles = actualizada.votosUtiles;
+        p.promedioPuntuacion = actualizada.promedioPuntuacion;
+        p.porcentajeUtilidad = actualizada.porcentajeUtilidad;
+
+        this.misVotos[p.idPregunta!] = puntuacion;
+        try {
+          localStorage.setItem(this.STORAGE_VOTOS_KEY, JSON.stringify(this.misVotos));
+        } catch {
+          // Ignorar si localStorage no está disponible
+        }
+        this.votandoId = null;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.votandoId = null;
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   // Si las respuestas no le sirven, continúa al formulario de radicación

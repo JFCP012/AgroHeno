@@ -35,6 +35,7 @@ export class GestionPreguntasFrecuentesComponent implements OnInit {
   successMsg: string = '';
 
   categoriaSeleccionada: string = 'TODAS';
+  ordenSeleccionado: 'ORDEN' | 'MEJOR_PUNTUADAS' | 'MENOR_PUNTUACION' | 'MAS_VOTADAS' = 'ORDEN';
   busquedaTexto: string = '';
 
   mostrarModalForm: boolean = false;
@@ -104,15 +105,47 @@ export class GestionPreguntasFrecuentesComponent implements OnInit {
 
   aplicarFiltros(): void {
     const q = this.busquedaTexto.toLowerCase().trim();
-    if (!q) {
-      this.preguntasFiltradas = [...this.preguntas];
-    } else {
-      this.preguntasFiltradas = this.preguntas.filter(p =>
-        p.pregunta?.toLowerCase().includes(q) ||
-        p.respuesta?.toLowerCase().includes(q) ||
-        p.categoria?.toLowerCase().includes(q)
-      );
+    let lista = !q
+      ? [...this.preguntas]
+      : this.preguntas.filter(p =>
+          p.pregunta?.toLowerCase().includes(q) ||
+          p.respuesta?.toLowerCase().includes(q) ||
+          p.categoria?.toLowerCase().includes(q)
+        );
+
+    switch (this.ordenSeleccionado) {
+      case 'MEJOR_PUNTUADAS':
+        lista.sort((a, b) => (b.promedioPuntuacion || 0) - (a.promedioPuntuacion || 0) || (b.totalVotos || 0) - (a.totalVotos || 0));
+        break;
+      case 'MENOR_PUNTUACION':
+        lista.sort((a, b) => {
+          const aSinVotos = !(a.totalVotos || 0);
+          const bSinVotos = !(b.totalVotos || 0);
+          if (aSinVotos !== bSinVotos) return aSinVotos ? 1 : -1;
+          return (a.promedioPuntuacion || 0) - (b.promedioPuntuacion || 0);
+        });
+        break;
+      case 'MAS_VOTADAS':
+        lista.sort((a, b) => (b.totalVotos || 0) - (a.totalVotos || 0) || (b.promedioPuntuacion || 0) - (a.promedioPuntuacion || 0));
+        break;
+      default:
+        lista.sort((a, b) => (a.orden || 1) - (b.orden || 1));
+        break;
     }
+
+    this.preguntasFiltradas = lista;
+  }
+
+  renderEstrellasTexto(promedio?: number): string {
+    const lleno = Math.round(promedio || 0);
+    return '★'.repeat(Math.max(0, Math.min(5, lleno))) + '☆'.repeat(Math.max(0, 5 - Math.max(0, Math.min(5, lleno))));
+  }
+
+  getRatingBadgeClass(promedio?: number): string {
+    const val = promedio || 0;
+    if (val >= 4.0) return 'rating-high';
+    if (val >= 2.5) return 'rating-mid';
+    return 'rating-low';
   }
 
   abrirCrear(): void {

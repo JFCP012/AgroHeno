@@ -45,6 +45,12 @@ public class TicketServise {
     @Autowired
     private EmailService emailService;
 
+    @org.springframework.beans.factory.annotation.Value("${agroheno.ticket.dias-max-factura:15}")
+    private int diasMaximosFactura;
+
+    @org.springframework.beans.factory.annotation.Value("${agroheno.ticket.dias-max-refutacion:15}")
+    private int diasMaximosRefutacion;
+
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper().findAndRegisterModules();
 
     @Transactional
@@ -65,24 +71,82 @@ public class TicketServise {
             ticket.setCodigoRadicado(codigo);
         }
 
-        // 4. Asociar Cliente y Factura primero (para que sus datos influyan en el
-        // cálculo)
-        if (ticket.getCliente() != null && ticket.getCliente().getCedula() != null) {
-            String ced = ticket.getCliente().getCedula().trim();
-            Cliente clienteDb = this.clienteRepositorio.findById(ced).orElse(null);
-            ticket.setCliente(clienteDb);
+        // 4. Extraer cédula/ID y/o correo de contacto (permite crear ticket con cédula, con correo o ambos, incluso sin cuenta)
+        String cedulaIngresada = "";
+        if (ticket.getCedulaContacto() != null && !ticket.getCedulaContacto().trim().isEmpty()) {
+            cedulaIngresada = ticket.getCedulaContacto().trim();
+        } else if (ticket.getCliente() != null && ticket.getCliente().getCedula() != null
+                && !ticket.getCliente().getCedula().trim().isEmpty()) {
+            cedulaIngresada = ticket.getCliente().getCedula().trim();
         }
 
+        String correoIngresado = "";
+        if (ticket.getCorreoContacto() != null && !ticket.getCorreoContacto().trim().isEmpty()) {
+            correoIngresado = ticket.getCorreoContacto().trim();
+        } else if (ticket.getCliente() != null && ticket.getCliente().getCorreo() != null
+                && !ticket.getCliente().getCorreo().trim().isEmpty()) {
+            correoIngresado = ticket.getCliente().getCorreo().trim();
+        }
+
+        if (cedulaIngresada.isEmpty() && correoIngresado.isEmpty()) {
+            throw new IllegalArgumentException("Debes ingresar la cédula/ID o un correo electrónico para radicar el ticket.");
+        }
+
+        ticket.setCedulaContacto(cedulaIngresada.isEmpty() ? null : cedulaIngresada);
+        ticket.setCorreoContacto(correoIngresado.isEmpty() ? null : correoIngresado);
+
+        // Asociar Cliente registrado si coincide por cédula o por correo (no falla si no tiene cuenta)
+        Cliente clienteDb = null;
+        if (!cedulaIngresada.isEmpty()) {
+            clienteDb = this.clienteRepositorio.findById(cedulaIngresada).orElse(null);
+        }
+        if (clienteDb == null && !correoIngresado.isEmpty()) {
+            clienteDb = this.clienteRepositorio.findFirstByCorreoIgnoreCase(correoIngresado).orElse(null);
+        }
+        ticket.setCliente(clienteDb);
+
         if (ticket.getFactura() != null && ticket.getFactura().getIdFactura() != null) {
-            Factura facturaDb = this.facturaRepositorio.findById(ticket.getFactura().getIdFactura()).orElse(null);
+            Long idFacturaSolicitada = ticket.getFactura().getIdFactura();
+            Factura facturaDb = this.facturaRepositorio.findById(idFacturaSolicitada).orElse(null);
+            if (facturaDb == null) {
+                throw new IllegalArgumentException("No existe ninguna factura registrada con el número #" + idFacturaSolicitada + ".");
+            }
+
+            if (facturaDb.getFechaFactura() != null) {
+                java.time.LocalDate fechaCompra = facturaDb.getFechaFactura().toLocalDate();
+                java.time.LocalDate hoy = ahora.toLocalDate();
+                long diasTranscurridos = java.time.temporal.ChronoUnit.DAYS.between(fechaCompra, hoy);
+                if (diasTranscurridos > diasMaximosFactura) {
+                    throw new IllegalArgumentException("No es posible crear un ticket para la Factura #"
+                            + facturaDb.getIdFactura() + " porque fue emitida el " + fechaCompra
+                            + " (hace " + diasTranscurridos + " días). Solo se permiten reclamos sobre facturas recientes de máximo "
+                            + diasMaximosFactura + " días.");
+                }
+            }
+
             ticket.setFactura(facturaDb);
 
-            // Si el cliente no se había asociado pero la factura sí tiene cédula, asociar
-            // el cliente de la factura
             if (ticket.getCliente() == null && facturaDb != null && facturaDb.getCedulaC() != null) {
                 Cliente clienteDeFactura = this.clienteRepositorio.findById(facturaDb.getCedulaC().trim()).orElse(null);
                 ticket.setCliente(clienteDeFactura);
             }
+            if (ticket.getCorreoContacto() == null && facturaDb != null && facturaDb.getCorreoC() != null
+                    && !facturaDb.getCorreoC().trim().isEmpty()) {
+                ticket.setCorreoContacto(facturaDb.getCorreoC().trim());
+            }
+            if (ticket.getCedulaContacto() == null && facturaDb != null && facturaDb.getCedulaC() != null
+                    && !facturaDb.getCedulaC().trim().isEmpty()) {
+                ticket.setCedulaContacto(facturaDb.getCedulaC().trim());
+            }
+        }
+
+        if (ticket.getCorreoContacto() == null && ticket.getCliente() != null
+                && ticket.getCliente().getCorreo() != null && !ticket.getCliente().getCorreo().trim().isEmpty()) {
+            ticket.setCorreoContacto(ticket.getCliente().getCorreo().trim());
+        }
+        if (ticket.getCedulaContacto() == null && ticket.getCliente() != null
+                && ticket.getCliente().getCedula() != null && !ticket.getCliente().getCedula().trim().isEmpty()) {
+            ticket.setCedulaContacto(ticket.getCliente().getCedula().trim());
         }
 
         // 2. Subir el archivo a Cloudinary si viene una imagen
@@ -103,20 +167,16 @@ public class TicketServise {
         // 7. Guardar ticket
         Ticket ticketGuardado = this.ticketRepositorio.save(ticket);
 
-        // 8. Enviar correo de confirmación de radicado al cliente (si tiene correo
-        // registrado)
+        // 8. Enviar correo de confirmación de radicado (al correo ingresado o al del cliente registrado)
         try {
-            Cliente clienteDestino = ticketGuardado.getCliente();
-            if (clienteDestino != null && clienteDestino.getCorreo() != null
-                    && !clienteDestino.getCorreo().trim().isEmpty()) {
+            String correoDestino = obtenerCorreoNotificacion(ticketGuardado);
+            if (correoDestino != null && !correoDestino.isEmpty()) {
                 this.emailService.enviarNotificacionTicketRadicado(
                         ticketGuardado,
-                        clienteDestino.getCorreo().trim(),
-                        clienteDestino.getNombre());
+                        correoDestino,
+                        obtenerNombreNotificacion(ticketGuardado));
             }
         } catch (Exception e) {
-            // Protección: Cualquier problema de red o SMTP nunca interrumpe la radicación
-            // del ticket
             System.err.println("Aviso: No se pudo despachar el correo de notificación del ticket: " + e.getMessage());
         }
 
@@ -316,15 +376,15 @@ public class TicketServise {
         ticket.setEstadoTicket("EN_ANALISIS");
         Ticket ticketGuardado = this.ticketRepositorio.save(ticket);
 
-        // Enviar correo de notificación al cliente con los datos del asesor asignado
+        // Enviar correo de notificación al cliente o correo de contacto con los datos del asesor asignado
         try {
-            Cliente cliente = ticketGuardado.getCliente();
-            if (cliente != null && cliente.getCorreo() != null && !cliente.getCorreo().trim().isEmpty()) {
+            String correoDestino = obtenerCorreoNotificacion(ticketGuardado);
+            if (correoDestino != null && !correoDestino.isEmpty()) {
                 this.emailService.enviarNotificacionAsesorAsignado(
                         ticketGuardado,
                         tecnico,
-                        cliente.getCorreo().trim(),
-                        cliente.getNombre());
+                        correoDestino,
+                        obtenerNombreNotificacion(ticketGuardado));
             }
         } catch (Exception e) {
             System.err.println("Aviso: No se pudo despachar el correo de asignación de asesor: " + e.getMessage());
@@ -349,15 +409,15 @@ public class TicketServise {
         }
         Ticket ticketGuardado = this.ticketRepositorio.save(ticket);
 
-        // Enviar correo de notificación al cliente informando la solución del ticket
+        // Enviar correo de notificación al cliente o correo de contacto informando la solución del ticket
         try {
-            Cliente cliente = ticketGuardado.getCliente();
-            if (cliente != null && cliente.getCorreo() != null && !cliente.getCorreo().trim().isEmpty()) {
+            String correoDestino = obtenerCorreoNotificacion(ticketGuardado);
+            if (correoDestino != null && !correoDestino.isEmpty()) {
                 this.emailService.enviarNotificacionTicketResuelto(
                         ticketGuardado,
                         respuesta,
-                        cliente.getCorreo().trim(),
-                        cliente.getNombre());
+                        correoDestino,
+                        obtenerNombreNotificacion(ticketGuardado));
             }
         } catch (Exception e) {
             System.err.println("Aviso: No se pudo despachar el correo de solución del ticket: " + e.getMessage());
@@ -366,7 +426,104 @@ public class TicketServise {
         return ticketGuardado;
     }
 
-    // Actualizar manualmente la prioridad del ticket y recalcular su fecha límite SLA
+    // Refutar por única vez un ticket en estado RESUELTO cuando el cliente considera que no responde a su caso
+    @Transactional
+    public Ticket refutarTicket(Long idTicket, String motivo) {
+        if (motivo == null || motivo.trim().isEmpty()) {
+            throw new IllegalArgumentException("Por favor explica el motivo por el cual consideras que la solución no responde a tu caso.");
+        }
+
+        Ticket ticket = this.ticketRepositorio.findById(idTicket)
+                .orElseThrow(() -> new RuntimeException("Ticket no encontrado con id: " + idTicket));
+
+        if (!"RESUELTO".equalsIgnoreCase(ticket.getEstadoTicket())) {
+            throw new IllegalStateException("Solo se puede refutar un ticket que se encuentre en estado RESUELTO.");
+        }
+
+        if (Boolean.TRUE.equals(ticket.getRefutado())) {
+            throw new IllegalStateException("Este ticket ya fue refutado anteriormente. Solo se permite refutar un ticket una única vez.");
+        }
+
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime fechaResolucion = ticket.getFechaFin() != null
+                ? ticket.getFechaFin()
+                : (ticket.getFechaActualizacion() != null ? ticket.getFechaActualizacion() : ticket.getFechaInicio());
+        if (fechaResolucion != null) {
+            long diasDesdeResolucion = java.time.temporal.ChronoUnit.DAYS.between(fechaResolucion.toLocalDate(), ahora.toLocalDate());
+            if (diasDesdeResolucion > diasMaximosRefutacion) {
+                throw new IllegalStateException("El plazo para refutar este ticket venció: fue resuelto hace "
+                        + diasDesdeResolucion + " días (máximo permitido: " + diasMaximosRefutacion + " días desde su resolución).");
+            }
+        }
+        ticket.setRespuestaAnterior(ticket.getRespuesta());
+        ticket.setRefutado(true);
+        ticket.setMotivoRefutacion(motivo.trim());
+        ticket.setFechaRefutacion(ahora);
+        ticket.setRespuesta(null);
+        ticket.setFechaFin(null);
+
+        // Si ya tenía un asesor activo asignado, regresa directamente a EN_ANALISIS en su bandeja
+        boolean tieneAsesorActivo = ticket.getTecnicoAsignado() != null
+                && (ticket.getTecnicoAsignado().getActivo() == null || ticket.getTecnicoAsignado().getActivo());
+        ticket.setEstadoTicket(tieneAsesorActivo ? "EN_ANALISIS" : "RADICADO");
+
+        // Renovar ventana SLA acorde a su prioridad para atender la refutación
+        long horasSla;
+        String prio = ticket.getPrioridad() != null ? ticket.getPrioridad().trim().toUpperCase() : "MEDIA";
+        switch (prio) {
+            case "CRITICA":
+                horasSla = 24;
+                break;
+            case "ALTA":
+                horasSla = 48;
+                break;
+            case "BAJA":
+                horasSla = 168;
+                break;
+            case "MEDIA":
+            default:
+                horasSla = 96;
+                break;
+        }
+        ticket.setFechaLimite(ahora.plusHours(horasSla));
+        ticket.setSlaVencido(false);
+
+        return this.ticketRepositorio.save(ticket);
+    }
+
+    private String obtenerCorreoNotificacion(Ticket ticket) {
+        if (ticket == null)
+            return null;
+        if (ticket.getCorreoContacto() != null && !ticket.getCorreoContacto().trim().isEmpty()) {
+            return ticket.getCorreoContacto().trim();
+        }
+        if (ticket.getCliente() != null && ticket.getCliente().getCorreo() != null
+                && !ticket.getCliente().getCorreo().trim().isEmpty()) {
+            return ticket.getCliente().getCorreo().trim();
+        }
+        if (ticket.getFactura() != null && ticket.getFactura().getCorreoC() != null
+                && !ticket.getFactura().getCorreoC().trim().isEmpty()) {
+            return ticket.getFactura().getCorreoC().trim();
+        }
+        return null;
+    }
+
+    private String obtenerNombreNotificacion(Ticket ticket) {
+        if (ticket == null)
+            return "Estimado/a usuario";
+        if (ticket.getCliente() != null && ticket.getCliente().getNombre() != null
+                && !ticket.getCliente().getNombre().trim().isEmpty()) {
+            return ticket.getCliente().getNombre().trim();
+        }
+        if (ticket.getFactura() != null && ticket.getFactura().getNombreC() != null
+                && !ticket.getFactura().getNombreC().trim().isEmpty()) {
+            return ticket.getFactura().getNombreC().trim();
+        }
+        return "Estimado/a usuario";
+    }
+
+    // Actualizar manualmente la prioridad del ticket y recalcular su fecha límite
+    // SLA
     @Transactional
     public Ticket actualizarPrioridad(Long idTicket, String nuevaPrioridad) {
         if (nuevaPrioridad == null || nuevaPrioridad.trim().isEmpty()) {
@@ -392,7 +549,8 @@ public class TicketServise {
                 horasSla = 168;
                 break;
             default:
-                throw new IllegalArgumentException("Prioridad no válida: " + nuevaPrioridad + ". Valores permitidos: CRITICA, ALTA, MEDIA, BAJA.");
+                throw new IllegalArgumentException(
+                        "Prioridad no válida: " + nuevaPrioridad + ". Valores permitidos: CRITICA, ALTA, MEDIA, BAJA.");
         }
 
         LocalDateTime fechaBase = ticket.getFechaInicio() != null ? ticket.getFechaInicio() : LocalDateTime.now();

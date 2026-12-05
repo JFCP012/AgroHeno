@@ -71,4 +71,39 @@ public class PreguntasFrecuentesService {
         return this.buscarPorFiltros(null, activo);
     }
 
+    @org.springframework.transaction.annotation.Transactional
+    public PreguntasFrecuentes calificar(Long id, Integer puntuacion, Integer puntuacionAnterior) {
+        if (puntuacion == null || puntuacion < 1 || puntuacion > 5) {
+            throw new IllegalArgumentException("La puntuación debe estar entre 1 y 5 estrellas.");
+        }
+        PreguntasFrecuentes faq = this.preguntasFrecuentesRepositorio.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("No se encontró la pregunta frecuente con id: " + id));
+
+        int sumaActual = faq.getSumaPuntuacion() != null ? faq.getSumaPuntuacion() : 0;
+        int votosActuales = faq.getTotalVotos() != null ? faq.getTotalVotos() : 0;
+        int utilesActuales = faq.getVotosUtiles() != null ? faq.getVotosUtiles() : 0;
+
+        if (puntuacionAnterior != null && puntuacionAnterior >= 1 && puntuacionAnterior <= 5 && votosActuales > 0) {
+            // El usuario está actualizando su calificación previa sin duplicar el conteo de votos
+            sumaActual = Math.max(0, sumaActual - puntuacionAnterior) + puntuacion;
+            if (puntuacionAnterior >= 4 && puntuacion < 4) {
+                utilesActuales = Math.max(0, utilesActuales - 1);
+            } else if (puntuacionAnterior < 4 && puntuacion >= 4) {
+                utilesActuales = Math.min(votosActuales, utilesActuales + 1);
+            }
+        } else {
+            votosActuales += 1;
+            sumaActual += puntuacion;
+            if (puntuacion >= 4) {
+                utilesActuales += 1;
+            }
+        }
+
+        faq.setTotalVotos(votosActuales);
+        faq.setSumaPuntuacion(sumaActual);
+        faq.setVotosUtiles(utilesActuales);
+
+        return this.preguntasFrecuentesRepositorio.save(faq);
+    }
+
 }

@@ -47,4 +47,34 @@ public class PreguntasFrecuentes {
     @Builder.Default
     private Boolean activo = true;
 
+    @Column(name = "suma_puntuacion")
+    @Builder.Default
+    private Integer sumaPuntuacion = 0;
+
+    @Column(name = "total_votos")
+    @Builder.Default
+    private Integer totalVotos = 0;
+
+    @Column(name = "votos_utiles")
+    @Builder.Default
+    private Integer votosUtiles = 0;
+
+    public Double getPromedioPuntuacion() {
+        int votos = totalVotos != null ? totalVotos : 0;
+        int suma = sumaPuntuacion != null ? sumaPuntuacion : 0;
+        if (votos <= 0) {
+            return 0.0;
+        }
+        return Math.round(((double) suma / votos) * 10.0) / 10.0;
+    }
+
+    public Integer getPorcentajeUtilidad() {
+        int votos = totalVotos != null ? totalVotos : 0;
+        int utiles = votosUtiles != null ? votosUtiles : 0;
+        if (votos <= 0) {
+            return 0;
+        }
+        return (int) Math.round(((double) utiles / votos) * 100.0);
+    }
+
 }

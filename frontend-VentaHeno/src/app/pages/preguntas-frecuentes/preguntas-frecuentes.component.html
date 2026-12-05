@@ -75,7 +75,14 @@
 
       <div class="faq-card-header" (click)="togglePregunta(p.idPregunta)">
         <div class="faq-header-left">
-          <span class="faq-cat-badge">{{ getNombreCategoria(p.categoria) }}</span>
+          <div class="faq-badges-row">
+            <span class="faq-cat-badge">{{ getNombreCategoria(p.categoria) }}</span>
+            <span class="faq-rating-pill" *ngIf="(p.totalVotos || 0) > 0">
+              <span class="star-gold">★</span>
+              <strong>{{ (p.promedioPuntuacion || 0) | number:'1.1-1' }}</strong>
+              <span class="rating-count">({{ p.totalVotos }})</span>
+            </span>
+          </div>
           <h3 class="faq-pregunta-title">{{ p.pregunta }}</h3>
         </div>
         <button type="button" class="faq-toggle-btn" [attr.aria-expanded]="isExpandida(p.idPregunta)">
@@ -90,6 +97,40 @@
       <div *ngIf="isExpandida(p.idPregunta)" class="faq-card-body">
         <div class="faq-respuesta-content">
           <p>{{ p.respuesta }}</p>
+        </div>
+
+        <!-- Bloque de Puntuación / Feedback Público -->
+        <div class="faq-feedback-bar" (click)="$event.stopPropagation()">
+          <div class="feedback-left">
+            <span class="feedback-question" *ngIf="!obtenerMiVoto(p.idPregunta)">
+              ¿Qué tan útil te resultó esta respuesta?
+            </span>
+            <span class="feedback-thanks" *ngIf="obtenerMiVoto(p.idPregunta)">
+              ✓ ¡Gracias por tu valoración! (Tu puntuación: <strong>{{ obtenerMiVoto(p.idPregunta) }} ★</strong>)
+            </span>
+          </div>
+
+          <div class="feedback-right">
+            <div class="stars-interactive" (mouseleave)="limpiarHoverEstrella(p.idPregunta)">
+              <button
+                type="button"
+                class="star-btn"
+                *ngFor="let star of estrellas"
+                [class.filled]="esEstrellaActiva(p, star)"
+                [disabled]="votandoId === p.idPregunta"
+                (mouseenter)="setHoverEstrella(p.idPregunta, star)"
+                (click)="calificarPregunta(p, star)"
+                [title]="'Calificar con ' + star + (star === 1 ? ' estrella' : ' estrellas')">
+                ★
+              </button>
+            </div>
+            <span class="feedback-summary" *ngIf="(p.totalVotos || 0) > 0">
+              {{ (p.promedioPuntuacion || 0) | number:'1.1-1' }} / 5 · {{ p.totalVotos }} {{ p.totalVotos === 1 ? 'opinión' : 'opiniones' }}
+            </span>
+            <span class="feedback-summary muted" *ngIf="!(p.totalVotos || 0)">
+              Sé el primero en puntuar
+            </span>
+          </div>
         </div>
       </div>
 

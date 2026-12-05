@@ -13,14 +13,28 @@ public interface TicketRepositorio extends JpaRepository<Ticket, Long> {
        // 2. Consulta nativa segura para monitorear tickets de un cliente (con o sin
        // factura asociada), ordenados por fecha de última actualización/resolución o
        // inicio descendente
-       @Query(value = "SELECT t.* FROM ticket t LEFT JOIN factura f ON t.id_factura = f.id_factura WHERE t.cedula_cliente = :cedula OR f.cedulac = :cedula ORDER BY COALESCE(t.fecha_actualizacion, t.fecha_fin, t.fecha_inicio) DESC, t.fecha_inicio DESC", nativeQuery = true)
+       @Query(value = "SELECT t.* FROM ticket t LEFT JOIN factura f ON t.id_factura = f.id_factura " +
+                     "LEFT JOIN cliente cl ON cl.cedula = :cedula " +
+                     "WHERE t.cedula_cliente = :cedula " +
+                     "OR t.cedula_contacto = :cedula " +
+                     "OR f.cedulac = :cedula " +
+                     "OR (cl.correo IS NOT NULL AND t.correo_contacto IS NOT NULL AND LOWER(cl.correo) = LOWER(t.correo_contacto)) "
+                     +
+                     "ORDER BY COALESCE(t.fecha_actualizacion, t.fecha_fin, t.fecha_inicio) DESC, t.fecha_inicio DESC", nativeQuery = true)
        List<Ticket> buscarPorCedulaCliente(@Param("cedula") String cedula);
 
        @Query(value = "SELECT t.* FROM ticket t LEFT JOIN factura f ON t.id_factura = f.id_factura " +
-                      "WHERE (t.cedula_cliente = :cedula OR f.cedulac = :cedula) " +
-                      "AND (CAST(:estado AS VARCHAR) IS NULL OR CAST(:estado AS VARCHAR) = '' OR UPPER(t.estado_ticket) = UPPER(CAST(:estado AS VARCHAR))) " +
-                      "AND (CAST(:categoria AS VARCHAR) IS NULL OR CAST(:categoria AS VARCHAR) = '' OR UPPER(t.categoria_ticket) = UPPER(CAST(:categoria AS VARCHAR))) " +
-                      "ORDER BY COALESCE(t.fecha_actualizacion, t.fecha_fin, t.fecha_inicio) DESC, t.fecha_inicio DESC", nativeQuery = true)
+                     "LEFT JOIN cliente cl ON cl.cedula = :cedula " +
+                     "WHERE (t.cedula_cliente = :cedula " +
+                     "   OR t.cedula_contacto = :cedula " +
+                     "   OR f.cedulac = :cedula " +
+                     "   OR (cl.correo IS NOT NULL AND t.correo_contacto IS NOT NULL AND LOWER(cl.correo) = LOWER(t.correo_contacto))) "
+                     +
+                     "AND (CAST(:estado AS VARCHAR) IS NULL OR CAST(:estado AS VARCHAR) = '' OR UPPER(t.estado_ticket) = UPPER(CAST(:estado AS VARCHAR))) "
+                     +
+                     "AND (CAST(:categoria AS VARCHAR) IS NULL OR CAST(:categoria AS VARCHAR) = '' OR UPPER(t.categoria_ticket) = UPPER(CAST(:categoria AS VARCHAR))) "
+                     +
+                     "ORDER BY COALESCE(t.fecha_actualizacion, t.fecha_fin, t.fecha_inicio) DESC, t.fecha_inicio DESC", nativeQuery = true)
        List<Ticket> buscarPorCedulaClienteYEstado(@Param("cedula") String cedula, @Param("estado") String estado,
                      @Param("categoria") String categoria);
 
@@ -42,6 +56,8 @@ public interface TicketRepositorio extends JpaRepository<Ticket, Long> {
        @Query("SELECT t FROM Ticket t LEFT JOIN t.cliente c WHERE t.tecnicoAsignado.cedulaU = :cedula AND " +
                      "(:busqueda IS NULL OR :busqueda = '' OR " +
                      " LOWER(t.codigoRadicado) LIKE LOWER(CONCAT('%', :busqueda, '%')) OR " +
+                     " LOWER(COALESCE(t.correoContacto, '')) LIKE LOWER(CONCAT('%', :busqueda, '%')) OR " +
+                     " LOWER(COALESCE(t.cedulaContacto, '')) LIKE LOWER(CONCAT('%', :busqueda, '%')) OR " +
                      " (c IS NOT NULL AND (LOWER(c.cedula) LIKE LOWER(CONCAT('%', :busqueda, '%')) OR " +
                      "                      LOWER(c.nombre) LIKE LOWER(CONCAT('%', :busqueda, '%'))))) " +
                      "ORDER BY CASE WHEN t.fechaLimite IS NULL THEN 1 ELSE 0 END, t.fechaLimite ASC, t.idTicket DESC")
@@ -64,6 +80,8 @@ public interface TicketRepositorio extends JpaRepository<Ticket, Long> {
                      " LOWER(t.codigoRadicado) LIKE LOWER(CONCAT('%', :busqueda, '%')) OR " +
                      " LOWER(t.tituloTicket) LIKE LOWER(CONCAT('%', :busqueda, '%')) OR " +
                      " LOWER(t.descripcionTicket) LIKE LOWER(CONCAT('%', :busqueda, '%')) OR " +
+                     " LOWER(COALESCE(t.correoContacto, '')) LIKE LOWER(CONCAT('%', :busqueda, '%')) OR " +
+                     " LOWER(COALESCE(t.cedulaContacto, '')) LIKE LOWER(CONCAT('%', :busqueda, '%')) OR " +
                      " (c IS NOT NULL AND (LOWER(c.nombre) LIKE LOWER(CONCAT('%', :busqueda, '%')) OR LOWER(c.cedula) LIKE LOWER(CONCAT('%', :busqueda, '%')))) OR "
                      +
                      " (f IS NOT NULL AND CONCAT('', f.idFactura) LIKE CONCAT('%', :busqueda, '%'))) " +

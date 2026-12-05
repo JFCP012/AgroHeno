@@ -27,7 +27,7 @@
     </div>
   </div>
 
-  <!-- Barra de Filtros Sobria -->
+  <!-- Barra de Filtros y Ordenamiento por Puntuación -->
   <div class="filter-bar">
     <div class="filter-item">
       <label>Categoría:</label>
@@ -36,6 +36,16 @@
         <option *ngFor="let cat of categoriasDisponibles" [value]="cat.id">
           {{ cat.nombre }}
         </option>
+      </select>
+    </div>
+
+    <div class="filter-item">
+      <label>Ordenar por:</label>
+      <select [(ngModel)]="ordenSeleccionado" (change)="aplicarFiltros()" class="filter-select">
+        <option value="ORDEN">Posición configurada</option>
+        <option value="MEJOR_PUNTUADAS">Mejor puntuadas (★)</option>
+        <option value="MENOR_PUNTUACION">Menor puntuación (a mejorar)</option>
+        <option value="MAS_VOTADAS">Más valoradas por clientes</option>
       </select>
     </div>
   </div>
@@ -75,6 +85,16 @@
           <span class="info-price">{{ getNombreCategoria(p.categoria) }}</span>
           <span class="info-divider">|</span>
           <span class="info-stock">Orden: {{ p.orden }}</span>
+          <span class="info-divider">|</span>
+          <!-- Feedback del Público -->
+          <span *ngIf="(p.totalVotos || 0) > 0" class="admin-faq-rating" [ngClass]="getRatingBadgeClass(p.promedioPuntuacion)">
+            <span class="admin-stars">{{ renderEstrellasTexto(p.promedioPuntuacion) }}</span>
+            <strong>{{ (p.promedioPuntuacion || 0) | number:'1.1-1' }}/5</strong>
+            <span class="admin-votes-detail">({{ p.totalVotos }} {{ p.totalVotos === 1 ? 'voto' : 'votos' }} · {{ p.porcentajeUtilidad || 0 }}% útil)</span>
+          </span>
+          <span *ngIf="!(p.totalVotos || 0)" class="admin-faq-no-rating">
+            ☆ Sin valoraciones aún
+          </span>
         </div>
 
         <p class="info-answer" [title]="p.respuesta">

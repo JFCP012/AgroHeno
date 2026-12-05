@@ -13,4 +13,9 @@ export interface PreguntasFrecuentes {
     orden?: number;
     activo?: boolean;
     abierta?: boolean;
+    sumaPuntuacion?: number;
+    totalVotos?: number;
+    votosUtiles?: number;
+    promedioPuntuacion?: number;
+    porcentajeUtilidad?: number;
 }
