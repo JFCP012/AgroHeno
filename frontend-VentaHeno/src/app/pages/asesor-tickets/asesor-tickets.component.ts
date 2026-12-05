@@ -391,6 +391,12 @@ export class AsesorTicketsComponent implements OnInit, OnDestroy {
     if (ticket.cliente && 'nombre' in ticket.cliente && ticket.cliente.nombre) {
       return ticket.cliente.nombre;
     }
+    if (ticket.factura && 'nombreC' in ticket.factura && ticket.factura.nombreC) {
+      return ticket.factura.nombreC;
+    }
+    if (ticket.correoContacto) {
+      return 'Usuario sin cuenta';
+    }
     return 'Cliente General';
   }
 
@@ -398,12 +404,35 @@ export class AsesorTicketsComponent implements OnInit, OnDestroy {
     if (ticket.cliente && 'cedula' in ticket.cliente && ticket.cliente.cedula) {
       return ticket.cliente.cedula;
     }
-    return 'Sin C.C.';
+    if (ticket.cedulaContacto) {
+      return ticket.cedulaContacto;
+    }
+    if (ticket.factura && 'cedulaC' in ticket.factura && ticket.factura.cedulaC) {
+      return ticket.factura.cedulaC;
+    }
+    return 'No registrada';
+  }
+
+  getClienteSubtituloTabla(ticket: Ticket): string {
+    const ced = (ticket.cliente && 'cedula' in ticket.cliente && ticket.cliente.cedula)
+      ? ticket.cliente.cedula
+      : (ticket.cedulaContacto || (ticket.factura && 'cedulaC' in ticket.factura ? ticket.factura.cedulaC : ''));
+    if (ced) {
+      return `CC: ${ced}`;
+    }
+    const correo = this.getClienteCorreo(ticket);
+    return correo ? correo : 'Sin documento';
   }
 
   getClienteCorreo(ticket: Ticket): string {
+    if (ticket.correoContacto) {
+      return ticket.correoContacto;
+    }
     if (ticket.cliente && 'correo' in ticket.cliente && ticket.cliente.correo) {
       return ticket.cliente.correo;
+    }
+    if (ticket.factura && 'correoC' in ticket.factura && ticket.factura.correoC) {
+      return ticket.factura.correoC;
     }
     return '';
   }

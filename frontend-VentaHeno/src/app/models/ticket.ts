@@ -37,10 +37,16 @@ export interface Ticket {
     fechaFin?: string;
     slaVencido?: boolean;
     respuesta?: string;
+    refutado?: boolean;
+    motivoRefutacion?: string | null;
+    respuestaAnterior?: string | null;
+    fechaRefutacion?: string | null;
     evidenciaImg?: string;
+    correoContacto?: string | null;
+    cedulaContacto?: string | null;
 
     // Relaciones con otras entidades
     factura?: Factura | { idFactura: number } | null;
     tecnicoAsignado?: Usuario | { cedulaU: number } | null;
-    cliente?: Cliente | { cedula: string } | null;
+    cliente?: Cliente | { cedula?: string; correo?: string } | null;
 }

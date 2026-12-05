@@ -53,4 +53,17 @@ public class PreguntasFrecuentesControlador {
         return this.preguntasFrecuentesService.desactivar(id);
     }
 
+    @PostMapping({ "/{id}/calificar", "/calificar/{id}" })
+    public org.springframework.http.ResponseEntity<?> calificar(
+            @PathVariable Long id,
+            @RequestParam Integer puntuacion,
+            @RequestParam(required = false) Integer puntuacionAnterior) {
+        try {
+            PreguntasFrecuentes actualizada = this.preguntasFrecuentesService.calificar(id, puntuacion, puntuacionAnterior);
+            return org.springframework.http.ResponseEntity.ok(actualizada);
+        } catch (IllegalArgumentException e) {
+            return org.springframework.http.ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
 }

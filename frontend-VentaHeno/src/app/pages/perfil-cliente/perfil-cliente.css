@@ -1136,6 +1136,194 @@
   font-weight: 500;
 }
 
+/* ── Refutación Única de Tickets en Mis Tickets ──── */
+.ticket-refuted-history {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.prev-solution-block {
+  background: #f8fafc;
+  border-left: 3px solid #94a3b8;
+  padding: 0.7rem 0.95rem;
+  border-radius: 0 8px 8px 0;
+}
+
+.prev-solution-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.prev-solution-text {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #475569;
+  line-height: 1.45;
+}
+
+.refutation-reason-block {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 4px solid #d97706;
+  padding: 0.75rem 1rem;
+  border-radius: 0 8px 8px 0;
+}
+
+.refutation-reason-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #92400e;
+  margin-bottom: 0.25rem;
+}
+
+.refutation-reason-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #78350f;
+  line-height: 1.45;
+}
+
+.refutation-action-area {
+  margin-top: 0.9rem;
+}
+
+.refutation-prompt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 0.95rem;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+}
+
+.refutation-hint-text {
+  font-size: 0.85rem;
+  color: #475569;
+  font-weight: 500;
+}
+
+.btn-open-refute {
+  background: #fff7ed;
+  border: 1.5px solid #fdba74;
+  color: #c2410c;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 0.42rem 0.95rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-open-refute:hover {
+  background: #ffedd5;
+  border-color: #ea580c;
+}
+
+.refutation-form-box {
+  background: #fffbeb;
+  border: 1.5px solid #fcd34d;
+  border-radius: 12px;
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.refutation-form-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #78350f;
+}
+
+.refutation-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  background: #ffffff;
+  color: #1e293b;
+  resize: vertical;
+  outline: none;
+}
+
+.refutation-textarea:focus {
+  border-color: #d97706;
+}
+
+.refutation-once-note {
+  font-size: 0.78rem;
+  color: #92400e;
+}
+
+.refutation-error-msg {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #dc2626;
+}
+
+.refutation-form-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 0.25rem;
+}
+
+.btn-cancel-refute {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.82rem;
+  padding: 0.45rem 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.btn-submit-refute {
+  background: #d97706;
+  border: none;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 0.45rem 1.1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.btn-submit-refute:hover:not(:disabled) {
+  background: #b45309;
+}
+
+.refutation-success-banner {
+  margin-top: 0.85rem;
+  padding: 0.65rem 0.95rem;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.refutation-used-note {
+  margin-top: 0.65rem;
+  font-size: 0.8rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
 /* ── Responsivo ──────────────────────────────────── */
 @media (max-width: 768px) {
   .perfil-top-bar {

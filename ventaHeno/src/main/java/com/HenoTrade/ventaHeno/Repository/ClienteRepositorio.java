@@ -9,4 +9,5 @@ import com.HenoTrade.ventaHeno.Entity.Cliente;
 public interface ClienteRepositorio extends JpaRepository<Cliente, String> {
     Optional<Cliente> findByCedula(String cedula);
     Optional<Cliente> findByCorreo(String correo);
+    Optional<Cliente> findFirstByCorreoIgnoreCase(String correo);
 }

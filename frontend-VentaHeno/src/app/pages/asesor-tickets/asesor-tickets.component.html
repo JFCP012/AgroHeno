@@ -155,7 +155,7 @@
           <td>
             <div class="cliente-cell">
               <span class="cliente-name">{{ getClienteNombre(ticket) }}</span>
-              <span class="cliente-doc">CC: {{ getClienteCedula(ticket) }}</span>
+              <span class="cliente-doc">{{ getClienteSubtituloTabla(ticket) }}</span>
             </div>
           </td>
 
@@ -304,6 +304,20 @@
             date:'dd/MM/yyyy hh:mm a' }}</div>
           <div *ngIf="ticketSeleccionado.fechaFin"><strong>Resuelto:</strong> {{ ticketSeleccionado.fechaFin |
             date:'dd/MM/yyyy hh:mm a' }}</div>
+        </div>
+      </div>
+
+      <!-- Alerta de Refutación del Cliente si aplica -->
+      <div class="modal-group" *ngIf="ticketSeleccionado.refutado">
+        <h3>⚠️ Caso Refutado por el Cliente</h3>
+        <div style="background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #d97706; padding: 0.8rem 1rem; border-radius: 8px; font-size: 0.88rem; color: #78350f;">
+          <div style="margin-bottom: 0.45rem;">
+            <strong>Motivo de refutación del cliente:</strong><br>
+            {{ ticketSeleccionado.motivoRefutacion }}
+          </div>
+          <div *ngIf="ticketSeleccionado.respuestaAnterior" style="padding-top: 0.45rem; border-top: 1px dashed #fcd34d; color: #92400e; font-size: 0.83rem;">
+            <strong>Respuesta anterior refutada:</strong> {{ ticketSeleccionado.respuestaAnterior }}
+          </div>
         </div>
       </div>
 

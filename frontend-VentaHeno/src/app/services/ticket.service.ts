@@ -98,4 +98,8 @@ export class TicketService {
   resolverTicket(idTicket: number, respuesta: string): Observable<Ticket> {
     return this.http.put<Ticket>(`${this.apiUrl}/${idTicket}/resolver?respuesta=${encodeURIComponent(respuesta)}`, {});
   }
+
+  refutarTicket(idTicket: number, motivo: string): Observable<Ticket> {
+    return this.http.put<Ticket>(`${this.apiUrl}/${idTicket}/refutar?motivo=${encodeURIComponent(motivo)}`, {});
+  }
 }

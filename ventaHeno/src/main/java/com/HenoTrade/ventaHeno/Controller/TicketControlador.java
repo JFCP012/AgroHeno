@@ -33,8 +33,11 @@ public class TicketControlador {
         try {
             Ticket ticketGuardado = this.ticketServise.CrearTicket(ticketJson, archivoImagen);
             return ResponseEntity.ok(ticketGuardado);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
         } catch (IOException e) {
-            return ResponseEntity.internalServerError().body("Error al procesar la imagen o ticket: " + e.getMessage());
+            return ResponseEntity.internalServerError()
+                    .body(java.util.Map.of("message", "Error al procesar la imagen o ticket: " + e.getMessage()));
         }
     }
 
@@ -126,6 +129,18 @@ public class TicketControlador {
             return ResponseEntity.ok(ticketResuelto);
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @PutMapping("/{idTicket}/refutar")
+    public ResponseEntity<?> refutarTicket(
+            @PathVariable Long idTicket,
+            @RequestParam String motivo) {
+        try {
+            Ticket ticketRefutado = this.ticketServise.refutarTicket(idTicket, motivo);
+            return ResponseEntity.ok(ticketRefutado);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
         }
     }
 

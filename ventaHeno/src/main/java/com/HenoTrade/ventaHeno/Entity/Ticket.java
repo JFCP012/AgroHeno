@@ -76,8 +76,31 @@ public class Ticket {
     @Column(name = "respuesta", columnDefinition = "TEXT")
     private String respuesta; // Solución comunicada al cliente
 
+    @Column(name = "refutado")
+    @Builder.Default
+    private Boolean refutado = false; // Permite una única refutación por parte del cliente
+
+    @Column(name = "motivo_refutacion", columnDefinition = "TEXT")
+    private String motivoRefutacion;
+
+    @Column(name = "respuesta_anterior", columnDefinition = "TEXT")
+    private String respuestaAnterior;
+
+    @Column(name = "fecha_refutacion")
+    private LocalDateTime fechaRefutacion;
+
+    public Boolean getRefutado() {
+        return Boolean.TRUE.equals(refutado);
+    }
+
     @Column(name = "evidencia_img", length = 500)
     private String evidenciaImg; // URL foto subida por el cliente
+
+    @Column(name = "correo_contacto", length = 150)
+    private String correoContacto; // Permite monitorear tickets creados sin cuenta o con correo específico
+
+    @Column(name = "cedula_contacto", length = 30)
+    private String cedulaContacto; // Cédula/ID referenciada aun cuando el usuario no tenga perfil registrado
 
     @ManyToOne
     @JoinColumn(name = "id_factura", nullable = true)

@@ -115,7 +115,7 @@ export class GestionTicketsComponent implements OnInit, OnDestroy {
     const val = typeof event === 'string' ? event : (event?.target?.value || this.filtroEstado);
     this.filtroEstado = val;
     if (event?.target?.blur) {
-      try { event.target.blur(); } catch (_) {}
+      try { event.target.blur(); } catch (_) { }
     }
     this.aplicarFiltros();
   }
@@ -124,7 +124,7 @@ export class GestionTicketsComponent implements OnInit, OnDestroy {
     const val = typeof event === 'string' ? event : (event?.target?.value || this.filtroPrioridad);
     this.filtroPrioridad = val;
     if (event?.target?.blur) {
-      try { event.target.blur(); } catch (_) {}
+      try { event.target.blur(); } catch (_) { }
     }
     this.aplicarFiltros();
   }
@@ -133,7 +133,7 @@ export class GestionTicketsComponent implements OnInit, OnDestroy {
     const val = typeof event === 'string' ? event : (event?.target?.value || this.filtroCategoria);
     this.filtroCategoria = val;
     if (event?.target?.blur) {
-      try { event.target.blur(); } catch (_) {}
+      try { event.target.blur(); } catch (_) { }
     }
     this.aplicarFiltros();
   }
@@ -156,7 +156,8 @@ export class GestionTicketsComponent implements OnInit, OnDestroy {
         const titulo = (ticket.tituloTicket || '').toLowerCase();
         const descripcion = (ticket.descripcionTicket || '').toLowerCase();
         const nombreCliente = (ticket.cliente && 'nombre' in ticket.cliente && ticket.cliente.nombre ? ticket.cliente.nombre : '').toLowerCase();
-        const cedulaCliente = (ticket.cliente && 'cedula' in ticket.cliente && ticket.cliente.cedula ? ticket.cliente.cedula : '').toLowerCase();
+        const cedulaCliente = ((ticket.cliente && 'cedula' in ticket.cliente && ticket.cliente.cedula ? ticket.cliente.cedula : '') || ticket.cedulaContacto || '').toLowerCase();
+        const correoContacto = ((ticket.correoContacto || '') + ' ' + (ticket.cliente && 'correo' in ticket.cliente && ticket.cliente.correo ? ticket.cliente.correo : '')).toLowerCase();
         const facturaId = ticket.factura && 'idFactura' in ticket.factura && ticket.factura.idFactura ? String(ticket.factura.idFactura) : '';
 
         const coincide = radicado.includes(q) ||
@@ -164,6 +165,7 @@ export class GestionTicketsComponent implements OnInit, OnDestroy {
           descripcion.includes(q) ||
           nombreCliente.includes(q) ||
           cedulaCliente.includes(q) ||
+          correoContacto.includes(q) ||
           facturaId.includes(q);
 
         if (!coincide) return false;
@@ -524,6 +526,12 @@ export class GestionTicketsComponent implements OnInit, OnDestroy {
     if (ticket.cliente && 'nombre' in ticket.cliente && ticket.cliente.nombre) {
       return ticket.cliente.nombre;
     }
+    if (ticket.factura && 'nombreC' in ticket.factura && ticket.factura.nombreC) {
+      return ticket.factura.nombreC;
+    }
+    if (ticket.correoContacto) {
+      return 'Usuario sin cuenta';
+    }
     return 'Cliente General';
   }
 
@@ -531,12 +539,35 @@ export class GestionTicketsComponent implements OnInit, OnDestroy {
     if (ticket.cliente && 'cedula' in ticket.cliente && ticket.cliente.cedula) {
       return ticket.cliente.cedula;
     }
-    return 'Sin C.C.';
+    if (ticket.cedulaContacto) {
+      return ticket.cedulaContacto;
+    }
+    if (ticket.factura && 'cedulaC' in ticket.factura && ticket.factura.cedulaC) {
+      return ticket.factura.cedulaC;
+    }
+    return 'No registrada';
+  }
+
+  getClienteSubtituloTabla(ticket: Ticket): string {
+    const ced = (ticket.cliente && 'cedula' in ticket.cliente && ticket.cliente.cedula)
+      ? ticket.cliente.cedula
+      : (ticket.cedulaContacto || (ticket.factura && 'cedulaC' in ticket.factura ? ticket.factura.cedulaC : ''));
+    if (ced) {
+      return `CC: ${ced}`;
+    }
+    const correo = this.getClienteCorreo(ticket);
+    return correo ? correo : 'Sin documento';
   }
 
   getClienteCorreo(ticket: Ticket): string {
+    if (ticket.correoContacto) {
+      return ticket.correoContacto;
+    }
     if (ticket.cliente && 'correo' in ticket.cliente && ticket.cliente.correo) {
       return ticket.cliente.correo;
+    }
+    if (ticket.factura && 'correoC' in ticket.factura && ticket.factura.correoC) {
+      return ticket.factura.correoC;
     }
     return '';
   }

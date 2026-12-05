@@ -212,12 +212,13 @@
               <div class="factura-footer-actions">
                 <button type="button" 
                         class="btn-radicar-factura" 
-                        [disabled]="tieneTicketFactura(f.idFactura)"
-                        [class.btn-ticket-disabled]="tieneTicketFactura(f.idFactura)"
-                        (click)="!tieneTicketFactura(f.idFactura) && irACrearTicket(f.idFactura, (f.detalles && f.detalles.length > 0) ? f.detalles[0].tipoHeno : undefined)" 
-                        [title]="tieneTicketFactura(f.idFactura) ? 'Esta factura ya cuenta con un ticket de soporte radicado' : 'Radicar un ticket sobre esta factura'">
-                  <span *ngIf="!tieneTicketFactura(f.idFactura)">🎫 Radicar Ticket</span>
+                        [disabled]="tieneTicketFactura(f.idFactura) || esFacturaVencidaParaTicket(f.fechaFactura)"
+                        [class.btn-ticket-disabled]="tieneTicketFactura(f.idFactura) || esFacturaVencidaParaTicket(f.fechaFactura)"
+                        (click)="!tieneTicketFactura(f.idFactura) && !esFacturaVencidaParaTicket(f.fechaFactura) && irACrearTicket(f.idFactura, (f.detalles && f.detalles.length > 0) ? f.detalles[0].tipoHeno : undefined)" 
+                        [title]="tieneTicketFactura(f.idFactura) ? 'Esta factura ya cuenta con un ticket de soporte radicado' : (esFacturaVencidaParaTicket(f.fechaFactura) ? 'Plazo vencido: solo se pueden crear tickets sobre facturas de máximo 15 días' : 'Radicar un ticket sobre esta factura')">
                   <span *ngIf="tieneTicketFactura(f.idFactura)">✓ Ticket Radicado</span>
+                  <span *ngIf="!tieneTicketFactura(f.idFactura) && esFacturaVencidaParaTicket(f.fechaFactura)">⏱ Plazo Vencido (+15d)</span>
+                  <span *ngIf="!tieneTicketFactura(f.idFactura) && !esFacturaVencidaParaTicket(f.fechaFactura)">🎫 Radicar Ticket</span>
                 </button>
 
                 <button class="btn-download-pdf" (click)="descargarFacturaPDF(f)">
@@ -376,10 +377,72 @@
               </a>
             </div>
 
-            <!-- Respuesta del soporte técnico -->
+            <!-- Historial si el ticket ya fue refutado -->
+            <div class="ticket-refuted-history" *ngIf="t.refutado">
+              <div class="prev-solution-block" *ngIf="t.respuestaAnterior">
+                <div class="prev-solution-title">Primera respuesta del soporte:</div>
+                <p class="prev-solution-text">{{ t.respuestaAnterior }}</p>
+              </div>
+              <div class="refutation-reason-block" *ngIf="t.motivoRefutacion">
+                <div class="refutation-reason-title">↩ Tu refutación enviada<span *ngIf="t.fechaRefutacion"> ({{ t.fechaRefutacion | date:'yyyy-MM-dd HH:mm' }})</span>:</div>
+                <p class="refutation-reason-text">{{ t.motivoRefutacion }}</p>
+              </div>
+            </div>
+
+            <!-- Respuesta actual / definitiva del soporte técnico -->
             <div class="ticket-clean-solution" *ngIf="t.respuesta">
-              <div class="solution-title">Respuesta del Soporte AgroHeno:</div>
+              <div class="solution-title">
+                {{ t.refutado ? 'Respuesta Definitiva del Soporte AgroHeno:' : 'Respuesta del Soporte AgroHeno:' }}
+              </div>
               <p class="solution-text">{{ t.respuesta }}</p>
+            </div>
+
+            <!-- Confirmación tras enviar refutación -->
+            <div class="refutation-success-banner" *ngIf="t.idTicket && exitoRefutacion[t.idTicket]">
+              ✓ {{ exitoRefutacion[t.idTicket] }}
+            </div>
+
+            <!-- Opción de Refutar (SOLO en estado RESUELTO, sin refutación previa y dentro de los 15 días) -->
+            <div class="refutation-action-area" *ngIf="(t.estadoTicket || '').toUpperCase() === 'RESUELTO' && !t.refutado && !esRefutacionVencida(t)">
+              <div class="refutation-prompt-row" *ngIf="ticketRefutandoId !== t.idTicket">
+                <span class="refutation-hint-text">¿Consideras que esta solución no responde a tu solicitud? (Plazo máx. 15 días)</span>
+                <button type="button" class="btn-open-refute" (click)="abrirRefutacion(t)">
+                  ↩ Refutar respuesta (1 vez)
+                </button>
+              </div>
+
+              <div class="refutation-form-box" *ngIf="ticketRefutandoId === t.idTicket">
+                <label class="refutation-form-label">
+                  Explica por qué la respuesta no soluciona tu caso:
+                </label>
+                <textarea
+                  [(ngModel)]="motivoRefutacionInput"
+                  rows="3"
+                  class="refutation-textarea"
+                  placeholder="Indica qué faltó atender o por qué no estás conforme con la respuesta..."></textarea>
+                <span class="refutation-once-note">
+                  ⚠️ Nota: Solo puedes refutar un ticket una única vez (dentro de los 15 días siguientes a su solución).
+                </span>
+                <div class="refutation-error-msg" *ngIf="errorRefutacion">{{ errorRefutacion }}</div>
+                <div class="refutation-form-buttons">
+                  <button type="button" class="btn-cancel-refute" (click)="cancelarRefutacion()" [disabled]="enviandoRefutacion">
+                    Cancelar
+                  </button>
+                  <button type="button" class="btn-submit-refute" (click)="confirmarRefutacion(t)" [disabled]="enviandoRefutacion">
+                    {{ enviandoRefutacion ? 'Enviando...' : 'Confirmar Refutación' }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Aviso cuando ya vencieron los 15 días para refutar -->
+            <div class="refutation-used-note" *ngIf="(t.estadoTicket || '').toUpperCase() === 'RESUELTO' && !t.refutado && esRefutacionVencida(t)">
+              ⏱ Plazo de refutación cerrado (superó los 15 días posteriores a la resolución).
+            </div>
+
+            <!-- Aviso cuando ya usó su única refutación y volvió a ser resuelto -->
+            <div class="refutation-used-note" *ngIf="(t.estadoTicket || '').toUpperCase() === 'RESUELTO' && t.refutado">
+              🔒 Solución definitiva emitida (este ticket ya utilizó su única refutación disponible).
             </div>
           </div>
 

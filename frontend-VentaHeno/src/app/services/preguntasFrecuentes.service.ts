@@ -49,4 +49,12 @@ export class PreguntasFrecuentesService {
         return this.http.put<PreguntasFrecuentes>(`${this.apiUrl}/desactivar/${id}`, {});
     }
 
+    calificar(id: number, puntuacion: number, puntuacionAnterior?: number | null): Observable<PreguntasFrecuentes> {
+        let query = `?puntuacion=${puntuacion}`;
+        if (puntuacionAnterior != null) {
+            query += `&puntuacionAnterior=${puntuacionAnterior}`;
+        }
+        return this.http.post<PreguntasFrecuentes>(`${this.apiUrl}/${id}/calificar${query}`, {});
+    }
+
 }

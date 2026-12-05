@@ -5,7 +5,8 @@
       <button class="btn-admin-back" *ngIf="esAdmin" (click)="volverAlPanel()">← Volver al Panel</button>
     </div>
     <!-- Center: Logotipo oficial -->
-    <div class="admin-header-branding" (click)="esAdmin ? volverAlPanel() : null" [style.cursor]="esAdmin ? 'pointer' : 'default'">
+    <div class="admin-header-branding" (click)="esAdmin ? volverAlPanel() : null"
+      [style.cursor]="esAdmin ? 'pointer' : 'default'">
       <img src="assets/Imagenes/Logo2.png" alt="AgroHeno Logo" class="admin-header-logo">
       <div class="admin-brand-text">
         <span class="brand-main">AgroHeno</span>
@@ -27,7 +28,8 @@
       <button class="btn-kpi-redirect" (click)="irADashboardKpis()" title="Ver Tablero de Indicadores y KPIs">
         <span>Tablero de Indicadores</span>
       </button>
-      <button class="btn-faq-redirect" (click)="irAPreguntasFrecuentes()" title="Gestionar Base de Conocimiento y Preguntas Frecuentes">
+      <button class="btn-faq-redirect" (click)="irAPreguntasFrecuentes()"
+        title="Gestionar Base de Conocimiento y Preguntas Frecuentes">
         <span>+ Preguntas Frecuentes</span>
       </button>
       <button class="btn-refresh-simple" (click)="cargarTickets()" [disabled]="cargando" title="Actualizar listado">
@@ -74,7 +76,8 @@
   <div class="toolbar-box">
     <!-- Buscador de texto -->
     <div class="search-input-box">
-      <svg class="search-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <svg class="search-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2">
         <circle cx="11" cy="11" r="8"></circle>
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
       </svg>
@@ -86,9 +89,7 @@
     <div class="selectors-wrap">
       <div class="select-group">
         <label>Estado:</label>
-        <select [(ngModel)]="filtroEstado"
-          (ngModelChange)="onEstadoSelect($event)"
-          class="minimal-select">
+        <select [(ngModel)]="filtroEstado" (ngModelChange)="onEstadoSelect($event)" class="minimal-select">
           <option value="TODOS">Todos</option>
           <option value="RADICADO">Radicado</option>
           <option value="EN_ANALISIS">En Análisis</option>
@@ -98,9 +99,7 @@
 
       <div class="select-group">
         <label>Prioridad:</label>
-        <select [(ngModel)]="filtroPrioridad"
-          (ngModelChange)="onPrioridadSelect($event)"
-          class="minimal-select">
+        <select [(ngModel)]="filtroPrioridad" (ngModelChange)="onPrioridadSelect($event)" class="minimal-select">
           <option value="TODAS">Todas</option>
           <option value="CRITICA">Crítica</option>
           <option value="ALTA">Alta</option>
@@ -111,9 +110,7 @@
 
       <div class="select-group">
         <label>Categoría:</label>
-        <select [(ngModel)]="filtroCategoria"
-          (ngModelChange)="onCategoriaSelect($event)"
-          class="minimal-select">
+        <select [(ngModel)]="filtroCategoria" (ngModelChange)="onCategoriaSelect($event)" class="minimal-select">
           <option value="TODAS">Todas</option>
           <option value="CALIDAD_FORRAJE">Calidad Forraje</option>
           <option value="LOGISTICA">Logística / Entrega</option>
@@ -122,7 +119,8 @@
         </select>
       </div>
 
-      <button *ngIf="filtroTexto || filtroEstado !== 'TODOS' || filtroPrioridad !== 'TODAS' || filtroCategoria !== 'TODAS'"
+      <button
+        *ngIf="filtroTexto || filtroEstado !== 'TODOS' || filtroPrioridad !== 'TODAS' || filtroCategoria !== 'TODAS'"
         class="btn-clear-minimal" (click)="limpiarFiltros()" title="Quitar todos los filtros">
         Limpiar
       </button>
@@ -170,11 +168,11 @@
             {{ ticket.codigoRadicado || ('TKT-' + ticket.idTicket) }}
           </td>
 
-          <!-- Cliente: Nombre y Cédula -->
+          <!-- Cliente: Nombre y Cédula o Correo -->
           <td>
             <div class="cliente-cell">
               <span class="cliente-name">{{ getClienteNombre(ticket) }}</span>
-              <span class="cliente-doc">CC: {{ getClienteCedula(ticket) }}</span>
+              <span class="cliente-doc">{{ getClienteSubtituloTabla(ticket) }}</span>
             </div>
           </td>
 
@@ -211,8 +209,7 @@
 
           <!-- Límite SLA / Radicado -->
           <td class="td-fechas">
-            <span *ngIf="ticket.fechaLimite" class="fecha-limite-principal"
-              [class.sla-danger]="esSlaVencido(ticket)"
+            <span *ngIf="ticket.fechaLimite" class="fecha-limite-principal" [class.sla-danger]="esSlaVencido(ticket)"
               [class.sla-warning]="!esSlaVencido(ticket) && esSlaUrgente(ticket)">
               {{ ticket.fechaLimite | date:'dd/MM/yyyy hh:mm a' }}
               <span *ngIf="esSlaVencido(ticket)" class="sla-mini-tag danger">¡Vencido!</span>
@@ -232,17 +229,18 @@
               <button class="btn-action-gold" (click)="abrirDetalle(ticket)" title="Ver información del ticket">
                 Ver detalle
               </button>
-              <button class="btn-action-green"
-                [disabled]="tieneAsesorAsignado(ticket)"
+              <button class="btn-action-green" [disabled]="tieneAsesorAsignado(ticket)"
                 (click)="abrirModalAsignar(ticket, $event)"
                 [title]="tieneAsesorAsignado(ticket) ? 'Este ticket ya tiene un asesor asignado (' + getTecnicoNombre(ticket) + ')' : 'Asignar asesor técnico al ticket'">
-                <svg *ngIf="!tieneAsesorAsignado(ticket)" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <svg *ngIf="!tieneAsesorAsignado(ticket)" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                   <circle cx="8.5" cy="7" r="4"></circle>
                   <line x1="20" y1="8" x2="20" y2="14"></line>
                   <line x1="23" y1="11" x2="17" y2="11"></line>
                 </svg>
-                <svg *ngIf="tieneAsesorAsignado(ticket)" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <svg *ngIf="tieneAsesorAsignado(ticket)" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="20 6 9 17 4 12"></polyline>
                 </svg>
                 {{ tieneAsesorAsignado(ticket) ? 'Asignado' : 'Asignar' }}
@@ -261,7 +259,8 @@
     <!-- Header del modal -->
     <div class="modal-card-header">
       <div>
-        <span class="modal-rad-label">{{ ticketSeleccionado.codigoRadicado || ('TKT-' + ticketSeleccionado.idTicket) }}</span>
+        <span class="modal-rad-label">{{ ticketSeleccionado.codigoRadicado || ('TKT-' + ticketSeleccionado.idTicket)
+          }}</span>
         <h2>{{ ticketSeleccionado.tituloTicket }}</h2>
       </div>
       <button class="modal-btn-close" (click)="cerrarModalDetalle()" title="Cerrar">×</button>
@@ -291,10 +290,7 @@
           <div class="prio-edit-wrap">
             <div class="prio-select-pill" [ngClass]="getPrioridadClass(prioridadEditada)">
               <span class="dot"></span>
-              <select
-                class="prio-select-input"
-                [(ngModel)]="prioridadEditada"
-                [disabled]="guardandoPrioridad"
+              <select class="prio-select-input" [(ngModel)]="prioridadEditada" [disabled]="guardandoPrioridad"
                 aria-label="Cambiar prioridad del ticket">
                 <option value="CRITICA">CRÍTICA (24h)</option>
                 <option value="ALTA">ALTA (48h)</option>
@@ -302,11 +298,7 @@
                 <option value="BAJA">BAJA (7 días)</option>
               </select>
             </div>
-            <button
-              *ngIf="prioridadModificada()"
-              type="button"
-              class="btn-save-prio"
-              (click)="guardarPrioridad()"
+            <button *ngIf="prioridadModificada()" type="button" class="btn-save-prio" (click)="guardarPrioridad()"
               [disabled]="guardandoPrioridad">
               {{ guardandoPrioridad ? 'Guardando...' : 'Guardar' }}
             </button>
@@ -328,8 +320,10 @@
         <div class="info-columns">
           <div><strong>Nombre:</strong> {{ getClienteNombre(ticketSeleccionado) }}</div>
           <div><strong>Cédula:</strong> {{ getClienteCedula(ticketSeleccionado) }}</div>
-          <div *ngIf="getClienteTelefono(ticketSeleccionado)"><strong>Teléfono:</strong> {{ getClienteTelefono(ticketSeleccionado) }}</div>
-          <div *ngIf="getClienteCorreo(ticketSeleccionado)"><strong>Correo:</strong> {{ getClienteCorreo(ticketSeleccionado) }}</div>
+          <div *ngIf="getClienteTelefono(ticketSeleccionado)"><strong>Teléfono:</strong> {{
+            getClienteTelefono(ticketSeleccionado) }}</div>
+          <div *ngIf="getClienteCorreo(ticketSeleccionado)"><strong>Correo:</strong> {{
+            getClienteCorreo(ticketSeleccionado) }}</div>
         </div>
       </div>
 
@@ -355,13 +349,35 @@
         </div>
       </div>
 
+      <!-- Historial de Refutación si aplica -->
+      <div class="modal-group" *ngIf="ticketSeleccionado.refutado">
+        <h3>⚠️ Caso Refutado por el Cliente (Única vez)</h3>
+        <div style="background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #d97706; padding: 0.8rem 1rem; border-radius: 8px; font-size: 0.88rem; color: #78350f;">
+          <div style="margin-bottom: 0.45rem;">
+            <strong>Motivo de refutación:</strong><br>
+            {{ ticketSeleccionado.motivoRefutacion }}
+          </div>
+          <div *ngIf="ticketSeleccionado.respuestaAnterior" style="padding-top: 0.45rem; border-top: 1px dashed #fcd34d; color: #92400e; font-size: 0.83rem;">
+            <strong>Respuesta inicial refutada:</strong> {{ ticketSeleccionado.respuestaAnterior }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Respuesta actual si está resuelto -->
+      <div class="modal-group" *ngIf="ticketSeleccionado.respuesta">
+        <h3>{{ ticketSeleccionado.refutado ? 'Solución Definitiva Brindada' : 'Solución Brindada' }}</h3>
+        <p class="description-text">{{ ticketSeleccionado.respuesta }}</p>
+      </div>
+
       <!-- Tiempos de atención -->
       <div class="modal-group">
         <h3>Fechas y Plazos</h3>
         <div class="info-columns text-sm">
           <div><strong>Radicado:</strong> {{ ticketSeleccionado.fechaInicio | date:'dd/MM/yyyy hh:mm a' }}</div>
-          <div *ngIf="ticketSeleccionado.fechaLimite"><strong>Límite SLA:</strong> {{ ticketSeleccionado.fechaLimite | date:'dd/MM/yyyy hh:mm a' }}</div>
-          <div *ngIf="ticketSeleccionado.fechaFin"><strong>Resuelto:</strong> {{ ticketSeleccionado.fechaFin | date:'dd/MM/yyyy hh:mm a' }}</div>
+          <div *ngIf="ticketSeleccionado.fechaLimite"><strong>Límite SLA:</strong> {{ ticketSeleccionado.fechaLimite |
+            date:'dd/MM/yyyy hh:mm a' }}</div>
+          <div *ngIf="ticketSeleccionado.fechaFin"><strong>Resuelto:</strong> {{ ticketSeleccionado.fechaFin |
+            date:'dd/MM/yyyy hh:mm a' }}</div>
         </div>
       </div>
     </div>
@@ -381,7 +397,8 @@
         <span class="modal-tag">Gestión de Personal</span>
         <h2>Asignar Asesor Técnico</h2>
         <p class="modal-sub">
-          Radicado <strong>{{ ticketParaAsignar.codigoRadicado || ('#' + ticketParaAsignar.idTicket) }}</strong> — {{ ticketParaAsignar.tituloTicket }}
+          Radicado <strong>{{ ticketParaAsignar.codigoRadicado || ('#' + ticketParaAsignar.idTicket) }}</strong> — {{
+          ticketParaAsignar.tituloTicket }}
         </p>
       </div>
       <button class="btn-close-modal" (click)="cerrarModalAsignar()" title="Cerrar ventana">✕</button>
@@ -438,8 +455,7 @@
 
         <!-- Listado de asesores -->
         <div *ngIf="!cargandoAsesores && asesores.length > 0" class="asesores-grid">
-          <div *ngFor="let asesor of asesores"
-            class="asesor-card"
+          <div *ngFor="let asesor of asesores" class="asesor-card"
             [class.asesor-selected]="asesorSeleccionadoCedula === asesor.cedulaU"
             (click)="seleccionarAsesor(asesor.cedulaU)">
             <div class="asesor-avatar">
@@ -458,8 +474,7 @@
 
     <!-- Footer del modal asignación -->
     <div class="modal-card-footer modal-footer-centered">
-      <button class="btn-confirm-assign"
-        (click)="confirmarAsignacion()"
+      <button class="btn-confirm-assign" (click)="confirmarAsignacion()"
         [disabled]="!asesorSeleccionadoCedula || guardandoAsignacion">
         {{ guardandoAsignacion ? 'Asignando y Notificando...' : 'Asignar Asesor' }}
       </button>

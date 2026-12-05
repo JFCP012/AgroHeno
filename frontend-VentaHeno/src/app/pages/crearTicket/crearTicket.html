@@ -57,26 +57,73 @@
 
       <form (ngSubmit)="enviarTicket()" class="ticket-form">
 
-        <!-- Fila 1: Cédula y Factura -->
+        <!-- Nota informativa de radicación flexible -->
+        <div class="contact-mode-banner">
+          <span>ℹ️</span>
+          <span>Puedes radicar el ticket ingresando la <strong>Cédula / NIT</strong>, el <strong>Correo
+              Electrónico</strong> (para usuarios sin cuenta) o ambos.</span>
+        </div>
+
+        <!-- Fila 1: Cédula (con desplegable opcional) y Correo Electrónico -->
         <div class="form-grid-2">
           <div class="form-group">
             <label class="form-label">
-              Cédula / NIT del Cliente <span class="required">*</span>
+              Cédula / NIT del Cliente <span class="optional">(Opcional si ingresas correo)</span>
             </label>
-            <input type="text" [(ngModel)]="cedulaClienteInput" name="cedulaCliente" class="form-input"
-              placeholder="Ej: 1054544943" required [readonly]="cliente?.cedula != null"
-              [class.input-locked]="cliente?.cedula != null">
-            <span class="form-hint" *ngIf="cliente">Identificado como: <strong>{{ cliente.nombre }}</strong></span>
+            <div class="cedula-combobox" (focusout)="onCedulaFocusOut()">
+              <input type="text" [(ngModel)]="cedulaClienteInput" name="cedulaCliente"
+                class="form-input cedula-input-with-btn" placeholder="Selecciona o escribe una cédula"
+                autocomplete="off" (focus)="abrirMenuCedula()">
+              <button *ngIf="cedulaClienteInput" type="button" class="btn-clear-inline"
+                (mousedown)="$event.preventDefault(); limpiarCedula()" title="Limpiar cédula">
+                ✕
+              </button>
+              <button *ngIf="opcionesCedula.length > 0" type="button" class="btn-dropdown-toggle"
+                (mousedown)="$event.preventDefault(); toggleMenuCedula()"
+                title="Ver opciones para autocompletar cédula">
+                ▾
+              </button>
+
+              <!-- Menú desplegable de autocompletado a elección del usuario -->
+              <div class="cedula-dropdown-menu" *ngIf="menuCedulaAbierto && opcionesCedula.length > 0">
+                <div class="cedula-dropdown-header">Autocompletar cédula (opcional):</div>
+                <button type="button" class="cedula-dropdown-item" *ngFor="let op of opcionesCedula"
+                  (mousedown)="$event.preventDefault(); seleccionarOpcionCedula(op)">
+                  <div class="cedula-item-main">
+                    <span class="cedula-item-num">{{ op.cedula }}</span>
+                    <span class="cedula-item-badge">{{ op.subtitulo }}</span>
+                  </div>
+                  <span class="cedula-item-name">{{ op.nombre }}</span>
+                </button>
+              </div>
+            </div>
+            <span class="form-hint" *ngIf="opcionesCedula.length > 0">
+              Puedes desplegar el menú para autocompletar tu cédula o escribir la de otra persona.
+            </span>
+            <span class="form-hint" *ngIf="opcionesCedula.length === 0">
+              Si el usuario no tiene cuenta creada, puedes dejarlo vacío y usar su correo.
+            </span>
           </div>
 
           <div class="form-group">
             <label class="form-label">
-              Factura de Compra Relacionada <span class="optional">(Opcional)</span>
+              Correo Electrónico <span class="optional">(Opcional si ingresas cédula)</span>
             </label>
-            <input type="number" [(ngModel)]="idFacturaInput" name="idFactura" class="form-input"
-              placeholder="Ej: 6 (Número de Factura)">
-            <span class="form-hint">Si tu caso es sobre una compra reciente, digita el número de factura.</span>
+            <input type="email" [(ngModel)]="correoClienteInput" name="correoCliente" class="form-input"
+              placeholder="Ej: cliente@ejemplo.com">
+            <span class="form-hint">Permite monitorear por correo el radicado, asesor asignado y solución sin tener
+              cuenta.</span>
           </div>
+        </div>
+
+        <!-- Fila 1.5: Factura Relacionada -->
+        <div class="form-group">
+          <label class="form-label">
+            Factura de Compra Relacionada <span class="optional">(Opcional)</span>
+          </label>
+          <input type="number" [(ngModel)]="idFacturaInput" name="idFactura" class="form-input"
+            placeholder="Ej: 6 (Número de Factura)">
+          <span class="form-hint">Solo se aceptan facturas recientes con máximo <strong>15 días</strong> desde la fecha de compra.</span>
         </div>
 
         <!-- Fila 2: Categoría con Selector Visual -->
@@ -111,7 +158,8 @@
           <textarea [(ngModel)]="ticket.descripcionTicket" name="descripcionTicket" class="form-textarea" rows="4"
             placeholder="Explica detalladamente qué sucedió: lote del heno, cantidad de pacas afectadas, síntomas o cualquier detalle relevante..."
             required></textarea>
-          <span class="form-hint">💡 El motor inteligente evaluará palabras clave de urgencia para priorizar tu caso.</span>
+          <span class="form-hint">💡 El motor inteligente evaluará palabras clave de urgencia para priorizar tu
+            caso.</span>
         </div>
 
         <!-- Fila 5: Evidencia Fotográfica (Cloudinary) -->
@@ -124,7 +172,8 @@
               class="input-file-hidden">
             <label for="fileInputTicket" class="dropzone-label">
               <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="upload-icon">
+                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                class="upload-icon">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                 <polyline points="17 8 12 3 7 8"></polyline>
                 <line x1="12" y1="3" x2="12" y2="15"></line>
@@ -145,7 +194,8 @@
               </button>
             </div>
           </div>
-          <span class="form-hint highlight-hint">📸 Adjuntar una foto sumará puntos a la prioridad de atención de tu caso.</span>
+          <span class="form-hint highlight-hint">📸 Adjuntar una foto sumará puntos a la prioridad de atención de tu
+            caso.</span>
         </div>
 
         <!-- Botones de Acción -->
@@ -168,8 +218,8 @@
     <!-- VISTA 2: RADICACIÓN EXITOSA -->
     <div *ngIf="ticketExitoso" class="success-card">
       <div class="success-icon-badge">
-        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
-          stroke="#036c39" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#036c39"
+          stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
           <polyline points="22 4 12 14.01 9 11.01"></polyline>
         </svg>
@@ -178,7 +228,11 @@
       <span class="success-pill">Radicado Exitosamente</span>
       <h2 class="success-title">¡Hemos recibido tu Ticket!</h2>
       <p class="success-desc">
-        Tu solicitud ha sido registrada en el sistema técnico de AgroHeno con análisis inteligente de prioridad y tiempos de respuesta.
+        Tu solicitud ha sido registrada en el sistema técnico de AgroHeno con análisis inteligente de prioridad y
+        tiempos de respuesta.
+      </p>
+      <p *ngIf="ticketExitoso.correoContacto" class="success-email-note">
+        📧 Se enviarán las notificaciones y el monitoreo del caso a: <strong>{{ ticketExitoso.correoContacto }}</strong>
       </p>
 
       <!-- Cuadro de Radicado -->
@@ -186,7 +240,8 @@
         <span class="radicado-label">CÓDIGO DE RADICADO</span>
         <div class="radicado-value-row">
           <span class="radicado-code">{{ ticketExitoso.codigoRadicado }}</span>
-          <button type="button" class="btn-copy" (click)="copiarRadicado(ticketExitoso.codigoRadicado || '')" title="Copiar código">
+          <button type="button" class="btn-copy" (click)="copiarRadicado(ticketExitoso.codigoRadicado || '')"
+            title="Copiar código">
             {{ copiado ? '✓ Copiado' : '📋 Copiar' }}
           </button>
         </div>

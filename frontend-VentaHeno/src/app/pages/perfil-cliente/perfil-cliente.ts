@@ -222,8 +222,100 @@ export class PerfilCliente implements OnInit, OnDestroy {
     this.cargarTicketsCliente(false);
   }
 
+  private readonly DIAS_MAX_FACTURA_TICKET = 15;
+  private readonly DIAS_MAX_REFUTACION_TICKET = 15;
+
+  // Estado de refutación de tickets (1 sola vez y máximo 15 días después de RESUELTO)
+  ticketRefutandoId: number | null = null;
+  motivoRefutacionInput: string = '';
+  enviandoRefutacion: boolean = false;
+  errorRefutacion: string | null = null;
+  exitoRefutacion: { [idTicket: number]: string } = {};
+
+  esRefutacionVencida(t: Ticket): boolean {
+    const fechaRef = t.fechaFin || t.fechaActualizacion || t.fechaInicio;
+    if (!fechaRef) return false;
+    const fechaRes = Array.isArray(fechaRef)
+      ? new Date(fechaRef[0], (fechaRef[1] || 1) - 1, fechaRef[2] || 1)
+      : new Date(fechaRef);
+    if (isNaN(fechaRes.getTime())) return false;
+
+    const hoy = new Date();
+    const hoyInicio = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+    const resInicio = new Date(fechaRes.getFullYear(), fechaRes.getMonth(), fechaRes.getDate());
+    const diffDias = Math.floor((hoyInicio.getTime() - resInicio.getTime()) / (1000 * 60 * 60 * 24));
+    return diffDias > this.DIAS_MAX_REFUTACION_TICKET;
+  }
+
+  abrirRefutacion(t: Ticket): void {
+    if (!t.idTicket || t.refutado || (t.estadoTicket || '').toUpperCase() !== 'RESUELTO' || this.esRefutacionVencida(t)) return;
+    this.ticketRefutandoId = t.idTicket;
+    this.motivoRefutacionInput = '';
+    this.errorRefutacion = null;
+    this.cdr.detectChanges();
+  }
+
+  cancelarRefutacion(): void {
+    this.ticketRefutandoId = null;
+    this.motivoRefutacionInput = '';
+    this.errorRefutacion = null;
+    this.cdr.detectChanges();
+  }
+
+  confirmarRefutacion(t: Ticket): void {
+    if (!t.idTicket || this.enviandoRefutacion) return;
+    const motivo = (this.motivoRefutacionInput || '').trim();
+    if (motivo.length < 5) {
+      this.errorRefutacion = 'Por favor describe brevemente por qué la respuesta no resuelve tu solicitud.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.enviandoRefutacion = true;
+    this.errorRefutacion = null;
+
+    this.ticketService.refutarTicket(t.idTicket, motivo).subscribe({
+      next: (actualizado) => {
+        this.enviandoRefutacion = false;
+        this.ticketRefutandoId = null;
+        this.motivoRefutacionInput = '';
+
+        const idx = this.ticketsCliente.findIndex(item => item.idTicket === t.idTicket);
+        if (idx !== -1) {
+          this.ticketsCliente[idx] = { ...this.ticketsCliente[idx], ...actualizado };
+        }
+        this.exitoRefutacion[t.idTicket!] = 'Tu refutación fue enviada. El ticket volvió a revisión técnica.';
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.enviandoRefutacion = false;
+        this.errorRefutacion = err.error?.message || (typeof err.error === 'string' ? err.error : '') || 'No se pudo enviar la refutación.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
   tieneTicketFactura(idFactura: number): boolean {
     return this.facturasConTicket.has(Number(idFactura));
+  }
+
+  esFacturaVencidaParaTicket(fechaFactura?: string): boolean {
+    if (!fechaFactura) return false;
+    const limpia = String(fechaFactura).split('T')[0];
+    const partes = limpia.split('-').map(Number);
+    let fechaCompra: Date;
+    if (partes.length === 3 && !partes.some(isNaN)) {
+      fechaCompra = new Date(partes[0], partes[1] - 1, partes[2]);
+    } else {
+      fechaCompra = new Date(fechaFactura);
+    }
+    if (isNaN(fechaCompra.getTime())) return false;
+
+    const hoy = new Date();
+    const hoyInicio = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+    const compraInicio = new Date(fechaCompra.getFullYear(), fechaCompra.getMonth(), fechaCompra.getDate());
+    const diffDias = Math.floor((hoyInicio.getTime() - compraInicio.getTime()) / (1000 * 60 * 60 * 24));
+    return diffDias > this.DIAS_MAX_FACTURA_TICKET;
   }
 
   obtenerTicketDeFactura(idFactura: number): Ticket | undefined {
@@ -402,12 +494,14 @@ export class PerfilCliente implements OnInit, OnDestroy {
 
   irACrearTicket(idFactura?: number, tipoHeno?: string) {
     const queryParams: any = {};
-    if (idFactura) queryParams.idFactura = idFactura;
+    if (idFactura) {
+      queryParams.idFactura = idFactura;
+      if (this.cliente?.cedula) queryParams.cedula = this.cliente.cedula;
+    }
     if (tipoHeno) {
       queryParams.heno = tipoHeno;
       queryParams.tipoHeno = tipoHeno;
     }
-    if (this.cliente?.cedula) queryParams.cedula = this.cliente.cedula;
 
     // Redirige primero a la sección de preguntas frecuentes con los datos precargados
     this.router.navigate(['/preguntas-frecuentes'], { queryParams });
